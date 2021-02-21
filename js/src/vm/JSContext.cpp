@@ -832,6 +832,11 @@ JS_PUBLIC_API void js::RestartDrainingJobQueue(JSContext* cx) {
   cx->internalJobQueue->uninterrupt();
 }
 
+JS_PUBLIC_API bool js::HasJobsPending(JSContext* cx) {
+  MOZ_ASSERT(cx->jobQueue);
+  return JS::HasAnyMicroTasks(cx);
+}
+
 JS_PUBLIC_API void js::RunJobs(JSContext* cx) {
   MOZ_ASSERT(cx->jobQueue);
   MOZ_ASSERT(cx->isEvaluatingModule == 0);
