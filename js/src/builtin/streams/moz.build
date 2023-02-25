@@ -1,0 +1,42 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+FINAL_LIBRARY = "js"
+
+# Includes should be relative to parent path
+LOCAL_INCLUDES += ["!../..", "../.."]
+
+include("../../js-compileflags.mozbuild")
+include("../../js-config.mozbuild")
+include("../../js-cxxflags.mozbuild")
+
+UNIFIED_SOURCES += [
+    "MiscellaneousOperations.cpp",
+    "PipeToState.cpp",
+    "PullIntoDescriptor.cpp",
+    "QueueingStrategies.cpp",
+    "QueueWithSizes.cpp",
+    "ReadableByteStreamController.cpp",
+    "ReadableByteStreamControllerOperations.cpp",
+    "ReadableStream.cpp",
+    "ReadableStreamBYOBReader.cpp",
+    "ReadableStreamBYOBRequest.cpp",
+    "ReadableStreamDefaultController.cpp",
+    "ReadableStreamDefaultControllerOperations.cpp",
+    "ReadableStreamDefaultReader.cpp",
+    "ReadableStreamInternals.cpp",
+    "ReadableStreamOperations.cpp",
+    "ReadableStreamReader.cpp",
+    "StreamAPI.cpp",
+    "TeeState.cpp",
+    "WritableStream.cpp",
+    "WritableStreamDefaultController.cpp",
+    "WritableStreamDefaultControllerOperations.cpp",
+    "WritableStreamDefaultWriter.cpp",
+    "WritableStreamOperations.cpp",
+    "WritableStreamWriterOperations.cpp",
+]
+
+if CONFIG["FUZZING_JS_FUZZILLI"]:
+    include("/tools/fuzzing/libfuzzer-config.mozbuild")

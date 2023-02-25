@@ -11,12 +11,15 @@
 
 #include <stdint.h>  // uint32_t
 
-#include "js/Value.h"         // JS::Value
+#include "js/RootingAPI.h"    // JS::Handle, JS::Rooted
+#include "js/Value.h"         // JS::Value, JS::ObjectValue
 #include "vm/JSContext.h"     // JSContext
 #include "vm/NativeObject.h"  // js::NativeObject
 
+#include "vm/Compartment-inl.h"   // JS::Compartment::wrap
 #include "vm/JSObject-inl.h"      // js::NewObjectWithGivenProto
 #include "vm/NativeObject-inl.h"  // js::NativeObject::*
+#include "vm/Realm-inl.h"         // js::AutoRealm
 
 inline /* static */ js::ListObject* js::ListObject::create(JSContext* cx) {
   return NewObjectWithGivenProto<ListObject>(cx, nullptr);
@@ -47,6 +50,12 @@ inline bool js::ListObject::append(JSContext* cx, Value v1, Value v2) {
   return true;
 }
 
+inline bool js::ListObject::appendValueAndSize(JSContext* cx,
+                                               JS::Handle<JS::Value> value,
+                                               double size) {
+  return append(cx, value, JS::DoubleValue(size));
+}
+
 inline JS::Value js::ListObject::popFirst(JSContext* cx) {
   uint32_t len = length();
   MOZ_ASSERT(len > 0);
@@ -62,9 +71,54 @@ inline JS::Value js::ListObject::popFirst(JSContext* cx) {
   return entry;
 }
 
+inline void js::ListObject::popFirstPair(JSContext* cx) {
+  uint32_t len = length();
+  MOZ_ASSERT(len > 0);
+  MOZ_ASSERT((len % 2) == 0);
+
+  if (!tryShiftDenseElements(2)) {
+    moveDenseElements(0, 2, len - 2);
+    setDenseInitializedLength(len - 2);
+    shrinkElements(cx, len - 2);
+  }
+
+  MOZ_ASSERT(length() == len - 2);
+}
+
 template <class T>
 inline T& js::ListObject::popFirstAs(JSContext* cx) {
   return popFirst(cx).toObject().as<T>();
 }
+
+namespace js {
+
+[[nodiscard]] inline bool StoreNewListInFixedSlot(JSContext* cx,
+                                                  JS::Handle<NativeObject*> obj,
+                                                  uint32_t slot) {
+  AutoRealm ar(cx, obj);
+  ListObject* list = ListObject::create(cx);
+  if (!list) {
+    return false;
+  }
+
+  obj->setFixedSlot(slot, JS::ObjectValue(*list));
+  return true;
+}
+
+[[nodiscard]] inline bool AppendToListInFixedSlot(
+    JSContext* cx, JS::Handle<NativeObject*> obj, uint32_t slot,
+    JS::Handle<JSObject*> toAppend) {
+  JS::Rooted<ListObject*> list(
+      cx, &obj->getFixedSlot(slot).toObject().as<ListObject>());
+
+  AutoRealm ar(cx, list);
+  JS::Rooted<JS::Value> val(cx, JS::ObjectValue(*toAppend));
+  if (!cx->compartment()->wrap(cx, &val)) {
+    return false;
+  }
+  return list->append(cx, val);
+}
+
+}  // namespace js
 
 #endif  // vm_List_inl_h

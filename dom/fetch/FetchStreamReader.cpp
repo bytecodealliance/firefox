@@ -5,6 +5,7 @@
 #include "FetchStreamReader.h"
 
 #include "InternalResponse.h"
+#include "js/Stream.h"
 #include "jsapi.h"
 #include "mozilla/ConsoleReportCollector.h"
 #include "mozilla/ErrorResult.h"
