@@ -157,5 +157,8 @@ else:
 if CONFIG["USE_LIBZ_RS"]:
     DEFINES["USE_LIBZ_RS"] = True
 
+if CONFIG["ENABLE_JS_PBL_WEVAL"]:
+    LOCAL_INCLUDES += ["../../../third_party/weval"]
+
 if CONFIG["FUZZING_JS_FUZZILLI"]:
     include("/tools/fuzzing/libfuzzer-config.mozbuild")
