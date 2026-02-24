@@ -19,6 +19,9 @@
 #  include "vm/Opcodes.h"
 #  include "wasm/WasmValType.h"
 
+using namespace js;
+using namespace js::jit;
+
 // Include null pointers for "native" pointers: an AOT-loaded stub
 // should not bake in an arbitrary pointer observed from a previous
 // execution. In any case, the AOT corpus should not include any ICs
