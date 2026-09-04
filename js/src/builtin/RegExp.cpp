@@ -305,8 +305,8 @@ bool js::CreateRegExpMatchResult(JSContext* cx, HandleRegExpShared re,
   return true;
 }
 
-static int32_t CreateRegExpSearchResult(JSContext* cx,
-                                        const MatchPairs& matches) {
+namespace js {
+int32_t CreateRegExpSearchResult(JSContext* cx, const MatchPairs& matches) {
   MOZ_ASSERT(matches[0].start >= 0);
   MOZ_ASSERT(matches[0].limit >= 0);
 
@@ -320,6 +320,8 @@ static int32_t CreateRegExpSearchResult(JSContext* cx,
   cx->regExpSearcherLastLimit = matches[0].limit;
   return matches[0].start;
 }
+}  // namespace js
+
 /*
  * https://github.com/tc39/proposal-regexp-legacy-features/blob/master/README.md#regexpbuiltinexec--r-s-
  *
@@ -358,9 +360,15 @@ static RegExpRunStatus ExecuteRegExpImpl(JSContext* cx, RegExpStatics* res,
   /* Out of spec: Update RegExpStatics. */
   if (status == RegExpRunStatus::Success && res) {
     if (ShouldUpdateRegExpStatics(cx, regexp)) {
+#ifdef JS_EXTERNAL_COMPILER_HOOKS
+      // Lazy scheme: record the replay recipe instead of copying the pairs
+      // per match; the first statics read re-executes (executeLazy).
+      res->updateLazily(cx, input, re, searchIndex);
+#else
       if (!res->updateFromMatchPairs(cx, input, *matches)) {
         return RegExpRunStatus::Error;
       }
+#endif
     } else {
       res->invalidate();
     }
@@ -561,9 +569,10 @@ bool js::IsRegExp(JSContext* cx, HandleValue value, bool* result) {
 // The "lastIndex" property is non-configurable, but it can be made
 // non-writable. If CalledFromJit is true, we have emitted guards to ensure it's
 // writable.
+namespace js {
 template <bool CalledFromJit = false>
-static bool SetLastIndex(JSContext* cx, Handle<RegExpObject*> regexp,
-                         int32_t lastIndex) {
+bool SetLastIndex(JSContext* cx, Handle<RegExpObject*> regexp,
+                  int32_t lastIndex) {
   MOZ_ASSERT(lastIndex >= 0);
 
   if (CalledFromJit || MOZ_LIKELY(RegExpObject::isInitialShape(regexp)) ||
@@ -575,6 +584,11 @@ static bool SetLastIndex(JSContext* cx, Handle<RegExpObject*> regexp,
   Rooted<Value> val(cx, Int32Value(lastIndex));
   return SetProperty(cx, regexp, cx->names().lastIndex, val);
 }
+#ifdef JS_EXTERNAL_COMPILER_HOOKS
+template bool SetLastIndex<false>(JSContext* cx, Handle<RegExpObject*> regexp,
+                                  int32_t lastIndex);
+#endif
+}  // namespace js
 
 /*
  * RegExp.prototype.compile ( pattern, flags )

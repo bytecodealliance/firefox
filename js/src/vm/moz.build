@@ -134,6 +134,11 @@ if CONFIG["ENABLE_PORTABLE_BASELINE_INTERP"]:
         "PortableBaselineInterpret.cpp",
     ]
 
+if CONFIG["JS_EXTERNAL_COMPILER_HOOKS"]:
+    UNIFIED_SOURCES += [
+        "ExternalCompilerHooks.cpp",
+    ]
+
 if CONFIG["FUZZING_INTERFACES"] and CONFIG["LIBFUZZER"]:
     # In addition to regular coverage provided by trace-pc-guard,
     # LibFuzzer can use trace-cmp to instrument various compare instructions.

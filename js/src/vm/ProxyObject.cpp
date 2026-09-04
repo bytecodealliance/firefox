@@ -273,6 +273,11 @@ void ProxyObject::swap(JSContext* cx, Handle<ProxyObject*> a,
     SetProxyReservedSlot(b, i, slotA);
   }
 
+#ifdef JS_EXTERNAL_COMPILER_HOOKS
+  a->externalStructuralChange(cx, JS::ExternalObjectMutation::Swap);
+  b->externalStructuralChange(cx, JS::ExternalObjectMutation::Swap);
+#endif
+
   MOZ_ASSERT_IF(aid, gc::GetUniqueIdInfallible(a) == aid);
   MOZ_ASSERT_IF(bid, gc::GetUniqueIdInfallible(b) == bid);
 
